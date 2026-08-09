@@ -1,75 +1,100 @@
-# LLM API Gateway
+# 🛡️ TokenGuard: Token-Based Rate-Limiting Gateway
 
-A production-ready Node.js API Gateway designed to proxy, rate limit, and log token usage for Large Language Models (LLMs) like OpenAI, Anthropic, and others.
+> **TokenGuard** is a high-performance, production-ready Node.js API Gateway designed to secure, proxy, rate limit, and log token consumption for Large Language Models (LLMs) like OpenAI, Anthropic, and other providers.
 
-## Features
+---
 
-- **Auth Middleware**: Validates incoming API keys (`x-api-key` or `Authorization: Bearer <key>`) against MongoDB.
-- **Atomic Rate Limiting**: Uses a Redis Token-Bucket Lua script (`EVAL`) to guarantee atomic read-decide-update operations for rate limiting, preventing race conditions under high load.
-- **LLM Proxy & Token Counting**: Forwards authenticated requests to your configured LLM API (e.g., OpenAI, Anthropic), awaits the response, and accurately extracts token usage (prompt + completion).
-- **Budget Caps**: Enforces strict daily and monthly token limits per API key.
-- **Asynchronous Usage Logging**: Non-blocking usage logging to MongoDB to ensure lightning-fast proxy responses.
+## 🚀 Key Features
 
-## Tech Stack
+*   **Secure API Authentication**: Verifies request access keys (`x-api-key` or `Authorization: Bearer <key>`) against database records.
+*   **Atomic Rate Limiting**: Employs a Redis Token-Bucket algorithm (implemented in Lua) to ensure atomic read-decide-update operations, preventing race conditions under high concurrent loads.
+*   **Intelligent LLM Proxying**: Proxies client requests to underlying LLM providers (e.g., OpenAI, Claude) and returns responses seamlessly.
+*   **Smart Token Counting & Analytics**: Accurately parses and tracks token usage metrics (prompt + completion tokens) from LLM responses.
+*   **Budget Guardrails**: Enforces daily and monthly token consumption budgets per API key.
+*   **Asynchronous Logging**: Writes usage logs non-blocking to MongoDB to maintain low latency on proxy paths.
 
-- **Backend Framework**: Node.js + Express
-- **Database**: MongoDB (Mongoose) for users, auth, and usage logs
-- **Rate Limiter / Fast State**: Redis (ioredis)
-- **Containerization**: Docker, Docker Compose
+---
 
-## Prerequisites
+## 🛠️ Technology Stack
 
-- Node.js (v18+)
-- MongoDB running locally or on Atlas
-- Redis running locally or on Redis Cloud
+*   **Backend Framework**: Node.js & Express
+*   **Database (Persistence & Logs)**: MongoDB & Mongoose
+*   **State Store & Rate Limiter**: Redis (powered by `ioredis`)
+*   **Containerization**: Docker & Docker Compose
 
-## Local Setup
+---
 
-1. **Clone the repository:**
+## 🐳 Architecture & Services
+
+When run via Docker Compose, **TokenGuard** spins up the following services:
+
+| Service Name | Technology | Internal Port | Exposed Port | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| **`api-gateway`** | Node.js / Express | `3000` | `3000` | The core gateway proxying client requests, verifying auth, checking limits, and forwarding to LLM endpoints. |
+| **`redis`** | Redis | `6379` | `6380` | Handles atomic token-bucket operations and fast caching. |
+| **`mongodb`** | MongoDB | `27017` | `27018` | Stores persistent database state (user accounts, keys, usage configurations, logs). |
+
+---
+
+## 💻 Local Setup & Installation
+
+### Option 1: Running with Docker (Recommended)
+
+The easiest way to boot up TokenGuard along with all database and caching dependencies:
+
+1. **Configure Environment Variables:**
+   Create a `.env` file by copying the example template:
    ```bash
-   git clone https://github.com/mridulrajgaria/LLM-API-Gateway-with-Token-Based-Rate-Limiting.git
-   cd LLM-API-Gateway-with-Token-Based-Rate-Limiting
+   cp .env.example .env
+   ```
+   *(Make sure to update `LLM_API_KEY` in `.env` if you want to test live LLM forwarding, or keep the defaults for testing).*
+
+2. **Start the Services:**
+   Build the gateway container and boot all services (API Gateway, Redis, and MongoDB) in one command:
+   ```bash
+   docker compose up --build
    ```
 
-2. **Install dependencies:**
+---
+
+### Option 2: Running Locally with Node.js
+
+If you prefer to run the Node.js application directly on your local machine:
+
+1. **Install NPM dependencies:**
    ```bash
    npm install
    ```
 
-3. **Environment Configuration:**
-   Copy the example environment file and add your credentials:
+2. **Configure Environment Variables:**
    ```bash
    cp .env.example .env
    ```
-   *Note: Update the `LLM_API_KEY` with a real provider key if you want to test live LLM proxying.*
+   *(Note: Ensure you have a local instance of Redis running on port `6379` and MongoDB running on port `27017`, or update the connection URIs in your `.env` file).*
 
-4. **Seed the Database:**
-   Run the seed script to inject mock API keys (`test-key-12345` and `test-key-67890`) and budget limits into your local MongoDB.
+3. **Seed Mock Database Data:**
+   Initialize your database with test API keys (`test-key-12345` and `test-key-67890`) and budget limits:
    ```bash
    npm run seed
    ```
 
-5. **Start the Server:**
+4. **Start the Server:**
+   Start the production server:
    ```bash
-   npm run dev
-   # or
    npm start
    ```
+   *Or start the application in development mode (with live hot-reload):*
+   ```bash
+   npm run dev
+   ```
 
-## Testing
+---
 
-A local testing script is included to verify the LLM proxy and test the Redis rate limiter under load.
+## 🧪 Testing the Gateway
+
+A local testing script is provided to verify that the gateway, proxying, database logging, and token limits work under load.
+
+With the server running, execute:
 ```bash
 node scripts/test-gateway.js
 ```
-*Note: Make sure Redis is running locally on port 6379.*
-
-## Deployment
-
-This project includes all necessary files for a production deployment:
-- Optimized `Dockerfile` and `docker-compose.prod.yml`
-- PM2 configuration (`ecosystem.config.js`)
-- Nginx reverse proxy configuration (`nginx.conf`)
-- Automated deployment bash script (`scripts/deploy.sh`)
-
-For full deployment instructions (AWS EC2, Render, Railway), refer to the deployment setup guides.
