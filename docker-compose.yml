@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  api-gateway:
+    build: .
+    container_name: llm-api-gateway
+    restart: always
+    env_file:
+      - .env
+    environment:
+      - MONGODB_URI=mongodb://mongodb:27017/llm-gateway
+      - REDIS_URI=redis://redis:6379
+    ports:
+      - "3000:3000"
+    depends_on:
+      - redis
+      - mongodb
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  redis:
+    image: redis:alpine
+    container_name: llm-redis
+    restart: always
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+
+  mongodb:
+    image: mongo:latest
+    container_name: llm-mongodb
+    restart: always
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  redis_data:
+  mongo_data:

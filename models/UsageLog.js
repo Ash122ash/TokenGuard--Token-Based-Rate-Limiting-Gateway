@@ -30,6 +30,10 @@ const usageLogSchema = new mongoose.Schema({
   endpoint: {
     type: String,
     required: true
+  },
+  isFailover: {
+    type: Boolean,
+    default: false
   }
 }, { timestamps: true });
 

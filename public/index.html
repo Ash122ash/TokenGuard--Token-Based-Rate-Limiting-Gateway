@@ -431,11 +431,14 @@
             nr.classList.remove('active-red');
             nl.classList.add('active-purple');
 
-            // Fetch Mock Data
+            // Fetch Gateway Data
             try {
-                const res = await fetch('/mock/chat/completions', {
+                const res = await fetch('/v1/chat/completions', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'x-api-key': 'test-key-12345'
+                    },
                     body: JSON.stringify({
                         model: "gpt-4o-mini",
                         messages: [{ role: "user", content: text }]

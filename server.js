@@ -59,6 +59,24 @@ app.post('/mock/chat/completions', (req, res) => {
   });
 });
 
+// Mock Anthropic Endpoint
+app.post('/mock/anthropic/messages', (req, res) => {
+  res.status(200).json({
+    id: 'msg_mock12345',
+    type: 'message',
+    role: 'assistant',
+    content: [{
+      type: 'text',
+      text: 'Hello from the Anthropic fallback endpoint! This request was successfully routed and translated.'
+    }],
+    model: req.body.model || 'claude-3-5-sonnet-20240620',
+    usage: {
+      input_tokens: 18,
+      output_tokens: 22
+    }
+  });
+});
+
 // Routes
 app.post('/v1/chat/completions', authMiddleware, rateLimitMiddleware, proxyRequest);
 
@@ -67,4 +85,16 @@ app.get('/health', (req, res) => res.status(200).json({ status: 'ok' }));
 
 app.listen(PORT, () => {
   console.log(`LLM API Gateway running on port ${PORT}`);
+  
+  // Auto-open browser in local development environment
+  if (process.env.NODE_ENV !== 'production') {
+    const url = `http://localhost:${PORT}`;
+    const startCmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open';
+    // Run conditionally to prevent errors inside headless containers
+    if (process.platform !== 'linux') {
+      require('child_process').exec(`${startCmd} ${url}`, (err) => {
+        if (err) console.error('Failed to auto-open browser:', err);
+      });
+    }
+  }
 });
